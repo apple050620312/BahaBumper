@@ -1,4 +1,4 @@
-# Bahamut Bumper
+# Baha Bumper
 
 在 Pterodactyl Generic Python Egg 執行的巴哈自推程式。一個帳號對應一篇自己的文章，預設每天台北時間 20:30 依序處理。程式確認當天回覆後，才會清理符合條件的舊回覆。
 
@@ -6,7 +6,7 @@
 
 需要 Python 3.11 以上。
 
-1. 將 `main.py`、`bahamut_bumper/`、`requirements.txt` 和 `.env.example` 上傳到伺服器根目錄，然後安裝套件。
+1. 將 `main.py`、`baha_bumper/`、`requirements.txt` 和 `.env.example` 上傳到伺服器根目錄，然後安裝套件。
 
    ```sh
    python -m pip install --user -r requirements.txt
@@ -95,12 +95,12 @@ BAHAMUT_ACCOUNTS_FILE=data/accounts.json
 
 | 檔案 | 責任 |
 |---|---|
-| `main.py`、`bahamut_bumper/cli.py` | 啟動與 Console 指令 |
-| `bahamut_bumper/config.py` | 服務設定與帳號設定 |
-| `bahamut_bumper/scheduler.py` | 每日排程、逐帳號執行與重試 |
-| `bahamut_bumper/workflow.py` | 每篇文章的檢查、發文與舊文清理 |
-| `bahamut_bumper/auth.py`、`forum.py` | 登入、論壇請求與頁面解析 |
-| `bahamut_bumper/state.py`、`notifications.py` | 狀態檔、執行鎖和 Discord 通知 |
+| `main.py`、`baha_bumper/cli.py` | 啟動與 Console 指令 |
+| `baha_bumper/config.py` | 服務設定與帳號設定 |
+| `baha_bumper/scheduler.py` | 每日排程、逐帳號執行與重試 |
+| `baha_bumper/workflow.py` | 每篇文章的檢查、發文與舊文清理 |
+| `baha_bumper/auth.py`、`forum.py` | 登入、論壇請求與頁面解析 |
+| `baha_bumper/state.py`、`notifications.py` | 狀態檔、執行鎖和 Discord 通知 |
 | `tests/` | 離線測試 |
 
 執行離線測試使用 `python -B -m unittest`。`.env` 和存放執行資料的 `data/` 都由 Git 忽略。
@@ -108,5 +108,5 @@ BAHAMUT_ACCOUNTS_FILE=data/accounts.json
 需要部署用的 ZIP 時，可從 Git 封裝。
 
 ```sh
-git archive --format=zip --output=BahamutBumper.zip HEAD main.py bahamut_bumper requirements.txt .env.example
+git archive --format=zip --output=BahaBumper.zip HEAD main.py baha_bumper requirements.txt .env.example
 ```

@@ -17,7 +17,7 @@ from .forum import import_http_dependencies
 from .state import write_json
 
 
-LOG = logging.getLogger("bahamut-bumper")
+LOG = logging.getLogger("baha-bumper")
 
 
 def _discord_webhook_url(config: AccountConfig) -> str | None:
@@ -86,7 +86,7 @@ def send_discord_notification(
             json={
                 "content": content[:2000],
                 "allowed_mentions": allowed_mentions,
-                "username": "Bahamut Bumper",
+                "username": "Baha Bumper",
             },
             timeout=config.timeout_seconds,
         )
@@ -191,6 +191,6 @@ def test_notification(config: AccountConfig) -> None:
     if _discord_webhook_url(config) is None:
         raise ConfigurationError("尚未設定 Discord Webhook。")
     if not send_discord_notification(
-        config, "✅ Bahamut Bumper Discord Webhook 測試成功；一般成功通知不會標註你。"
+        config, "✅ Baha Bumper Discord Webhook 測試成功；一般成功通知不會標註你。"
     ):
         raise SafetyError("Discord 測試通知發送失敗。")

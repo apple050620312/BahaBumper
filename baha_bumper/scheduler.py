@@ -13,7 +13,7 @@ from .state import write_status
 from .workflow import bump_account, check_account
 
 
-LOG = logging.getLogger("bahamut-bumper")
+LOG = logging.getLogger("baha-bumper")
 
 
 def seconds_until(target: datetime, now: datetime) -> float:

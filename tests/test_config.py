@@ -3,9 +3,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from bahamut_bumper.config import AppConfig
-from bahamut_bumper.errors import ConfigurationError
-from bahamut_bumper.notifications import send_discord_notification
+from baha_bumper.config import AppConfig
+from baha_bumper.errors import ConfigurationError
+from baha_bumper.notifications import send_discord_notification
 
 
 SINGLE_ACCOUNT = {

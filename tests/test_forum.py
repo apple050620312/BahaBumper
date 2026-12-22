@@ -5,16 +5,16 @@ from .support import BumperTestCase
 from .support import PAGE
 from .support import LAST_PAGE
 from .support import EMPTY_OLD_PAGE
-from bahamut_bumper.errors import SafetyError
-from bahamut_bumper.forum import Post
-from bahamut_bumper.forum import fetch_page_snapshot
-from bahamut_bumper.forum import fetch_snapshot
-from bahamut_bumper.forum import parse_delete_request
-from bahamut_bumper.forum import parse_posted_at
-from bahamut_bumper.forum import parse_thread_snapshot
-from bahamut_bumper.forum import validate_forum_url
-from bahamut_bumper.forum import with_last_page
-from bahamut_bumper.forum import with_page
+from baha_bumper.errors import SafetyError
+from baha_bumper.forum import Post
+from baha_bumper.forum import fetch_page_snapshot
+from baha_bumper.forum import fetch_snapshot
+from baha_bumper.forum import parse_delete_request
+from baha_bumper.forum import parse_posted_at
+from baha_bumper.forum import parse_thread_snapshot
+from baha_bumper.forum import validate_forum_url
+from baha_bumper.forum import with_last_page
+from baha_bumper.forum import with_page
 
 
 class ForumTests(BumperTestCase):
@@ -58,7 +58,7 @@ class ForumTests(BumperTestCase):
 
     def test_fetch_snapshot_uses_page_one_for_owner_proof_after_floor_twenty(self):
         with patch(
-            "bahamut_bumper.forum.request_page",
+            "baha_bumper.forum.request_page",
             side_effect=[
                 (LAST_PAGE, self.url + "&page=2"),
                 (PAGE, self.url),
@@ -77,14 +77,14 @@ class ForumTests(BumperTestCase):
 
     def test_fetch_snapshot_rejects_redirect_to_another_thread(self):
         with (
-            patch("bahamut_bumper.forum.request_page", return_value=(PAGE, self.other_url)),
+            patch("baha_bumper.forum.request_page", return_value=(PAGE, self.other_url)),
             self.assertRaises(SafetyError),
         ):
             fetch_snapshot(object(), self.url, self.config())
 
     def test_empty_old_page_can_be_verified_after_deletion(self):
         with patch(
-            "bahamut_bumper.forum.request_page",
+            "baha_bumper.forum.request_page",
             side_effect=[
                 (EMPTY_OLD_PAGE, self.url + "&page=137"),
                 (PAGE, self.url),

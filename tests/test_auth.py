@@ -7,19 +7,19 @@ from unittest.mock import patch
 import requests
 from .support import BumperTestCase
 from .support import PAGE
-from bahamut_bumper.errors import AuthenticationError
-from bahamut_bumper.errors import ConfigurationError
-from bahamut_bumper.errors import MobileLoginUnavailable
-from bahamut_bumper.errors import SafetyError
-from bahamut_bumper.auth import authenticated_forum_snapshot
-from bahamut_bumper.auth import build_session
-from bahamut_bumper.auth import load_cookie_records
-from bahamut_bumper.auth import mobile_login
-from bahamut_bumper.auth import persist_session_cookies
-from bahamut_bumper.auth import read_password
-from bahamut_bumper.forum import parse_thread_snapshot
-from bahamut_bumper.workflow import bump_account
-from bahamut_bumper.workflow import check_account
+from baha_bumper.errors import AuthenticationError
+from baha_bumper.errors import ConfigurationError
+from baha_bumper.errors import MobileLoginUnavailable
+from baha_bumper.errors import SafetyError
+from baha_bumper.auth import authenticated_forum_snapshot
+from baha_bumper.auth import build_session
+from baha_bumper.auth import load_cookie_records
+from baha_bumper.auth import mobile_login
+from baha_bumper.auth import persist_session_cookies
+from baha_bumper.auth import read_password
+from baha_bumper.forum import parse_thread_snapshot
+from baha_bumper.workflow import bump_account
+from baha_bumper.workflow import check_account
 
 
 class AuthTests(BumperTestCase):
@@ -64,9 +64,9 @@ class AuthTests(BumperTestCase):
                     {"cf-mitigated": mitigation, "cf-ray": "123abc-TPE"},
                 )
                 with (
-                    patch("bahamut_bumper.auth.read_secret_file", return_value="test-password"),
+                    patch("baha_bumper.auth.read_secret_file", return_value="test-password"),
                     patch("requests.Session", return_value=mobile),
-                    patch("bahamut_bumper.auth.new_forum_session") as forum,
+                    patch("baha_bumper.auth.new_forum_session") as forum,
                     self.assertRaises(MobileLoginUnavailable) as caught,
                 ):
                     mobile_login(config)
@@ -88,7 +88,7 @@ class AuthTests(BumperTestCase):
                 mobile = self.mobile_response(200, "{}")
                 mobile.post.side_effect = error
                 with (
-                    patch("bahamut_bumper.auth.read_secret_file", return_value="test-password"),
+                    patch("baha_bumper.auth.read_secret_file", return_value="test-password"),
                     patch("requests.Session", return_value=mobile),
                     self.assertRaises(MobileLoginUnavailable) as caught,
                 ):
@@ -106,9 +106,9 @@ class AuthTests(BumperTestCase):
                 mobile = self.mobile_response(200, body)
                 mobile.cookies.set("BAHARUNE", "test-rune", domain=".gamer.com.tw")
                 with (
-                    patch("bahamut_bumper.auth.read_secret_file", return_value="test-password"),
+                    patch("baha_bumper.auth.read_secret_file", return_value="test-password"),
                     patch("requests.Session", return_value=mobile),
-                    patch("bahamut_bumper.auth.build_session") as cached,
+                    patch("baha_bumper.auth.build_session") as cached,
                     self.assertRaises(AuthenticationError) as caught,
                 ):
                     authenticated_forum_snapshot(self.config(), self.url)
@@ -131,10 +131,10 @@ class AuthTests(BumperTestCase):
                     owner_verified=owner,
                 )
                 with (
-                    patch("bahamut_bumper.auth.read_secret_file", return_value="test-password"),
+                    patch("baha_bumper.auth.read_secret_file", return_value="test-password"),
                     patch("requests.Session", return_value=mobile),
-                    patch("bahamut_bumper.auth.new_forum_session", return_value=forum),
-                    patch("bahamut_bumper.auth.fetch_snapshot", return_value=snapshot),
+                    patch("baha_bumper.auth.new_forum_session", return_value=forum),
+                    patch("baha_bumper.auth.fetch_snapshot", return_value=snapshot),
                 ):
                     if owner:
                         result = mobile_login(config)
@@ -166,10 +166,10 @@ class AuthTests(BumperTestCase):
             ):
                 with (
                     self.subTest(error=str(error)),
-                    patch("bahamut_bumper.auth._password_login", side_effect=error),
-                    patch("bahamut_bumper.auth.fetch_snapshot", return_value=snapshot),
-                    patch("bahamut_bumper.workflow.notify_cookie_expiry"),
-                    self.assertLogs("bahamut-bumper", level="WARNING") as logs,
+                    patch("baha_bumper.auth._password_login", side_effect=error),
+                    patch("baha_bumper.auth.fetch_snapshot", return_value=snapshot),
+                    patch("baha_bumper.workflow.notify_cookie_expiry"),
+                    self.assertLogs("baha-bumper", level="WARNING") as logs,
                 ):
                     result = check_account(config)
                 self.assertTrue(result["ok"])
@@ -187,8 +187,8 @@ class AuthTests(BumperTestCase):
             page = parse_thread_snapshot(PAGE, self.url, config.account, datetime.now(self.tz))
             with (
                 patch("requests.Session", return_value=mobile),
-                patch("bahamut_bumper.auth.new_forum_session", return_value=forum) as new_session,
-                patch("bahamut_bumper.auth.fetch_snapshot", return_value=page) as read,
+                patch("baha_bumper.auth.new_forum_session", return_value=forum) as new_session,
+                patch("baha_bumper.auth.fetch_snapshot", return_value=page) as read,
             ):
                 session, snapshot = authenticated_forum_snapshot(config, self.url)
 
@@ -213,11 +213,11 @@ class AuthTests(BumperTestCase):
 
             with (
                 patch(
-                    "bahamut_bumper.auth._password_login",
+                    "baha_bumper.auth._password_login",
                     side_effect=MobileLoginUnavailable("HTTP 403", retryable=False),
                 ),
-                patch("bahamut_bumper.auth.fetch_snapshot", side_effect=rotated_snapshot),
-                self.assertLogs("bahamut-bumper", level="WARNING"),
+                patch("baha_bumper.auth.fetch_snapshot", side_effect=rotated_snapshot),
+                self.assertLogs("baha-bumper", level="WARNING"),
             ):
                 authenticated_forum_snapshot(config, self.url)
             self.assertIn(
@@ -251,13 +251,13 @@ class AuthTests(BumperTestCase):
 
                 with (
                     patch(
-                        "bahamut_bumper.auth._password_login",
+                        "baha_bumper.auth._password_login",
                         side_effect=MobileLoginUnavailable("HTTP 403", retryable=False),
                     ),
-                    patch("bahamut_bumper.auth.fetch_snapshot", side_effect=rejected_snapshot),
-                    patch("bahamut_bumper.workflow.post_reply") as post,
-                    patch("bahamut_bumper.workflow.delete_post") as delete,
-                    self.assertLogs("bahamut-bumper", level="WARNING"),
+                    patch("baha_bumper.auth.fetch_snapshot", side_effect=rejected_snapshot),
+                    patch("baha_bumper.workflow.post_reply") as post,
+                    patch("baha_bumper.workflow.delete_post") as delete,
+                    self.assertLogs("baha-bumper", level="WARNING"),
                     self.assertRaises(MobileLoginUnavailable) as caught,
                 ):
                     bump_account(config)
@@ -279,9 +279,9 @@ class AuthTests(BumperTestCase):
                 PAGE, self.url, config.account, datetime.now(self.tz)
             )
             with (
-                patch("bahamut_bumper.auth._password_login") as mobile,
-                patch("bahamut_bumper.auth.fetch_snapshot", return_value=snapshot),
-                patch("bahamut_bumper.workflow.notify_cookie_expiry"),
+                patch("baha_bumper.auth._password_login") as mobile,
+                patch("baha_bumper.auth.fetch_snapshot", return_value=snapshot),
+                patch("baha_bumper.workflow.notify_cookie_expiry"),
             ):
                 self.assertTrue(check_account(config)["ok"])
             mobile.assert_not_called()

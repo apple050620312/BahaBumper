@@ -24,7 +24,7 @@ from .forum import (
 from .state import write_json
 
 
-LOG = logging.getLogger("bahamut-bumper")
+LOG = logging.getLogger("baha-bumper")
 
 
 MOBILE_LOGIN_URL = "https://api.gamer.com.tw/mobile_app/user/v3/do_login.php"

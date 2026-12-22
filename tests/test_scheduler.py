@@ -7,17 +7,17 @@ from pathlib import Path
 from unittest.mock import patch
 from .support import BumperTestCase
 from .support import PAGE
-from bahamut_bumper.errors import ConfigurationError
-from bahamut_bumper.errors import MobileLoginUnavailable
-from bahamut_bumper.forum import Post
-from bahamut_bumper.forum import parse_thread_snapshot
-from bahamut_bumper.scheduler import run_check
-from bahamut_bumper.scheduler import run_daemon
-from bahamut_bumper.scheduler import run_once
-from bahamut_bumper.scheduler import seconds_until
-from bahamut_bumper.config import parse_wall_time
-from bahamut_bumper.cli import console_help
-from bahamut_bumper.cli import execute_console_command
+from baha_bumper.errors import ConfigurationError
+from baha_bumper.errors import MobileLoginUnavailable
+from baha_bumper.forum import Post
+from baha_bumper.forum import parse_thread_snapshot
+from baha_bumper.scheduler import run_check
+from baha_bumper.scheduler import run_daemon
+from baha_bumper.scheduler import run_once
+from baha_bumper.scheduler import seconds_until
+from baha_bumper.config import parse_wall_time
+from baha_bumper.cli import console_help
+from baha_bumper.cli import execute_console_command
 
 
 class SchedulerTests(BumperTestCase):
@@ -101,10 +101,10 @@ class SchedulerTests(BumperTestCase):
                 published.append(snapshot.url)
 
             with (
-                patch("bahamut_bumper.workflow.datetime", wraps=datetime) as clock,
-                patch("bahamut_bumper.auth._password_login", side_effect=AssertionError("unexpected login")),
-                patch("bahamut_bumper.auth.fetch_snapshot", side_effect=fetch),
-                patch("bahamut_bumper.workflow.post_reply", side_effect=publish),
+                patch("baha_bumper.workflow.datetime", wraps=datetime) as clock,
+                patch("baha_bumper.auth._password_login", side_effect=AssertionError("unexpected login")),
+                patch("baha_bumper.auth.fetch_snapshot", side_effect=fetch),
+                patch("baha_bumper.workflow.post_reply", side_effect=publish),
             ):
                 clock.now.return_value = now
                 checks = run_check(config)
@@ -149,12 +149,12 @@ class SchedulerTests(BumperTestCase):
                     stopped = True
 
             with (
-                patch("bahamut_bumper.scheduler.bump_account", side_effect=attempt),
+                patch("baha_bumper.scheduler.bump_account", side_effect=attempt),
                 patch(
-                    "bahamut_bumper.scheduler.next_scheduled_at", return_value=datetime.now(self.tz) + timedelta(days=1)
+                    "baha_bumper.scheduler.next_scheduled_at", return_value=datetime.now(self.tz) + timedelta(days=1)
                 ),
-                patch("bahamut_bumper.scheduler.notify_failure"),
-                self.assertLogs("bahamut-bumper", level="INFO"),
+                patch("baha_bumper.scheduler.notify_failure"),
+                self.assertLogs("baha-bumper", level="INFO"),
             ):
                 run_daemon(config, wait=wait, stopped=lambda: stopped)
 
@@ -181,9 +181,9 @@ class SchedulerTests(BumperTestCase):
         config = self.app_config()
         result = {"ok": True, "account": "bump_test"}
         with (
-            patch("bahamut_bumper.scheduler.check_account", return_value=result),
+            patch("baha_bumper.scheduler.check_account", return_value=result),
             patch("builtins.print"),
-            self.assertLogs("bahamut-bumper", level="INFO") as logs,
+            self.assertLogs("baha-bumper", level="INFO") as logs,
         ):
             execute_console_command("check", config)
         self.assertIn("帳號 bump_test 檢查通過", " ".join(logs.output))
@@ -202,18 +202,18 @@ class SchedulerTests(BumperTestCase):
 
                 with (
                     patch(
-                        "bahamut_bumper.scheduler.bump_account",
+                        "baha_bumper.scheduler.bump_account",
                         side_effect=MobileLoginUnavailable(
                             f"HTTP {status}", retryable=retryable
                         ),
                     ) as run,
                     patch(
-                        "bahamut_bumper.scheduler.next_scheduled_at",
+                        "baha_bumper.scheduler.next_scheduled_at",
                         return_value=datetime.now(self.tz) + timedelta(days=1),
                     ),
-                    patch("bahamut_bumper.scheduler.write_status") as write,
-                    patch("bahamut_bumper.scheduler.notify_failure") as notify,
-                    self.assertLogs("bahamut-bumper", level="INFO"),
+                    patch("baha_bumper.scheduler.write_status") as write,
+                    patch("baha_bumper.scheduler.notify_failure") as notify,
+                    self.assertLogs("baha-bumper", level="INFO"),
                 ):
                     run_daemon(config, wait=wait, stopped=lambda: stopped)
                 self.assertEqual(run.call_count, attempts)

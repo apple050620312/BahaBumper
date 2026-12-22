@@ -1,1 +1,1 @@
-"""Offline tests for Bahamut Bumper."""
+"""Offline tests for Baha Bumper."""

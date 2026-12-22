@@ -24,7 +24,7 @@ from .state import print_status, process_lock
 from .workflow import live_round_trip_test
 
 
-LOG = logging.getLogger("bahamut-bumper")
+LOG = logging.getLogger("baha-bumper")
 
 
 def _print_json(result: dict[str, Any]) -> None:

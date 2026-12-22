@@ -23,7 +23,7 @@ from .notifications import notify_cookie_expiry, send_discord_notification
 from .state import write_status
 
 
-LOG = logging.getLogger("bahamut-bumper")
+LOG = logging.getLogger("baha-bumper")
 
 
 def classify_daily_posts(

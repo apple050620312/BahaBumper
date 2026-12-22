@@ -5,7 +5,7 @@ from datetime import timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from bahamut_bumper.config import AccountConfig, AppConfig, parse_wall_time
+from baha_bumper.config import AccountConfig, AppConfig, parse_wall_time
 
 
 PAGE = r"""

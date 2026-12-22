@@ -6,14 +6,14 @@ from pathlib import Path
 from unittest.mock import patch
 from .support import BumperTestCase
 from .support import PAGE
-from bahamut_bumper.errors import SafetyError
-from bahamut_bumper.forum import Post
-from bahamut_bumper.forum import ThreadSnapshot
-from bahamut_bumper.forum import parse_thread_snapshot
-from bahamut_bumper.workflow import classify_daily_posts
-from bahamut_bumper.workflow import live_round_trip_test
-from bahamut_bumper.workflow import bump_account
-from bahamut_bumper.config import parse_wall_time
+from baha_bumper.errors import SafetyError
+from baha_bumper.forum import Post
+from baha_bumper.forum import ThreadSnapshot
+from baha_bumper.forum import parse_thread_snapshot
+from baha_bumper.workflow import classify_daily_posts
+from baha_bumper.workflow import live_round_trip_test
+from baha_bumper.workflow import bump_account
+from baha_bumper.config import parse_wall_time
 
 
 class WorkflowTests(BumperTestCase):
@@ -67,16 +67,16 @@ class WorkflowTests(BumperTestCase):
                 session = object()
 
                 with (
-                    patch("bahamut_bumper.auth.build_session", return_value=session),
-                    patch("bahamut_bumper.auth.fetch_snapshot", side_effect=[before, latest, latest]),
+                    patch("baha_bumper.auth.build_session", return_value=session),
+                    patch("baha_bumper.auth.fetch_snapshot", side_effect=[before, latest, latest]),
                     patch(
-                        "bahamut_bumper.auth.fetch_page_snapshot",
+                        "baha_bumper.auth.fetch_page_snapshot",
                         side_effect=[delete_source, after_delete],
                     ) as fetch_page,
-                    patch("bahamut_bumper.workflow.post_reply"),
-                    patch("bahamut_bumper.workflow.delete_post") as delete,
-                    patch("bahamut_bumper.auth.persist_session_cookies"),
-                    patch("bahamut_bumper.workflow.notify_cookie_expiry"),
+                    patch("baha_bumper.workflow.post_reply"),
+                    patch("baha_bumper.workflow.delete_post") as delete,
+                    patch("baha_bumper.auth.persist_session_cookies"),
+                    patch("baha_bumper.workflow.notify_cookie_expiry"),
                 ):
                     result = bump_account(config)
 
