@@ -52,3 +52,37 @@ class CliTests(unittest.TestCase):
                     self.assertIn(account, result.stdout)
                     payload = json.loads(result.stdout)
                     self.assertEqual([item["account"] for item in payload["results"]], [account])
+
+    def test_first_start_creates_settings_file_without_replacing_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = {
+                key: value
+                for key, value in os.environ.items()
+                if not key.startswith(("BAHAMUT_", "DISCORD_"))
+            }
+
+            def start():
+                return subprocess.run(
+                    [sys.executable, "-B", "-X", "utf8", str(MAIN), "--check"],
+                    cwd=directory,
+                    env=env,
+                    capture_output=True,
+                    encoding="utf-8",
+                    timeout=10,
+                )
+
+            settings = Path(directory) / ".env"
+            first = start()
+            self.assertEqual(first.returncode, 2)
+            self.assertIn("BAHAMUT_PASSWORD", first.stdout)
+            self.assertEqual(
+                settings.read_bytes(), (MAIN.parent / ".env.example").read_bytes()
+            )
+
+            settings.write_text("BAHAMUT_ACCOUNT=alice123\n", encoding="utf-8")
+            second = start()
+            self.assertEqual(second.returncode, 2)
+            self.assertIn("BAHAMUT_TARGET_URL", second.stderr)
+            self.assertEqual(
+                settings.read_text(encoding="utf-8"), "BAHAMUT_ACCOUNT=alice123\n"
+            )

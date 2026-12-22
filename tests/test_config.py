@@ -21,6 +21,21 @@ class ConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(ConfigurationError, "BAHAMUT_ACCOUNTS_FILE"):
                     AppConfig.from_env()
 
+    def test_missing_settings_are_named(self):
+        settings = {"BAHAMUT_ACCOUNT": "bump_test", "BAHAMUT_TARGET_URL": ""}
+        with patch.dict(os.environ, settings, clear=True):
+            with self.assertRaises(ConfigurationError) as caught:
+                AppConfig.from_env()
+        self.assertIn("BAHAMUT_TARGET_URL", str(caught.exception))
+        self.assertNotIn("BAHAMUT_ACCOUNT、", str(caught.exception))
+
+    def test_password_can_be_set_directly_without_leaking_into_repr(self):
+        settings = {**SINGLE_ACCOUNT, "BAHAMUT_PASSWORD": "test-password"}
+        with patch.dict(os.environ, settings, clear=True):
+            profile = AppConfig.from_env().accounts[0]
+        self.assertEqual(profile.password, "test-password")
+        self.assertNotIn("test-password", repr(profile))
+
     def test_cleanup_uses_current_reply_as_one_exact_match(self):
         settings = {**SINGLE_ACCOUNT, "BAHAMUT_MESSAGE": "更新,辛苦了"}
         with patch.dict(os.environ, settings, clear=True):

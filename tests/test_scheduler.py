@@ -41,6 +41,20 @@ class SchedulerTests(BumperTestCase):
                         Path(directory), [first, {**second, field: value}]
                     )
 
+    def test_accounts_file_passwords_stay_with_their_account(self):
+        first = {"account": "bump_test", "target_url": self.url, "password": "first-pass"}
+        second = {"account": "other", "target_url": self.other_url}
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.config_from_accounts_file(
+                Path(directory), [first, second], BAHAMUT_PASSWORD="single-pass"
+            )
+            self.assertEqual([p.password for p in config.accounts], ["first-pass", None])
+            for value in ("", 1234):
+                with self.subTest(value=value), self.assertRaises(ConfigurationError):
+                    self.config_from_accounts_file(
+                        Path(directory), [{**first, "password": value}]
+                    )
+
     def test_run_once_uses_each_accounts_cookie_for_its_article(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -162,6 +176,17 @@ class SchedulerTests(BumperTestCase):
         self.assertIn("login-test", console_help())
         self.assertFalse(execute_console_command("help", self.app_config()))
         self.assertTrue(execute_console_command("stop", self.app_config()))
+
+    def test_console_check_reports_success_in_plain_words(self):
+        config = self.app_config()
+        result = {"ok": True, "account": "bump_test"}
+        with (
+            patch("bahamut_bumper.scheduler.check_account", return_value=result),
+            patch("builtins.print"),
+            self.assertLogs("bahamut-bumper", level="INFO") as logs,
+        ):
+            execute_console_command("check", config)
+        self.assertIn("帳號 bump_test 檢查通過", " ".join(logs.output))
 
     def test_daemon_stops_blocked_login_retries_but_retries_transient_failures(self):
         for status, retryable, attempts in ((403, False, 1), (429, False, 1), (503, True, 3)):

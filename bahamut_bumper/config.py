@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time as wall_time
 from pathlib import Path
 from typing import Any
@@ -16,8 +16,25 @@ from .errors import ConfigurationError
 from .forum import validate_forum_url
 
 
+DOTENV_TEMPLATE = Path(__file__).resolve().parents[1] / ".env.example"
 DOTENV_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 DOTENV_QUOTED_VALUE = re.compile(r"""(?:"([^"]*)"|'([^']*)')\s*(?:#.*)?""")
+
+
+def create_dotenv(path: Path = Path(".env")) -> bool:
+    """Create the settings file on first start; never replace an existing one."""
+    if any(
+        os.getenv(name, "").strip()
+        for name in ("BAHAMUT_ACCOUNTS_FILE", "BAHAMUT_ACCOUNT", "BAHAMUT_TARGET_URL")
+    ):
+        return False
+    if path.exists() or not DOTENV_TEMPLATE.is_file():
+        return False
+    with path.open("xb") as handle:
+        handle.write(DOTENV_TEMPLATE.read_bytes())
+    if os.name != "nt":
+        path.chmod(0o600)
+    return True
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:
@@ -67,6 +84,7 @@ class AccountConfig:
     discord_user_id: str | None
     password_file: Path
     auto_mobile_login: bool
+    password: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -100,9 +118,11 @@ class AppConfig:
         if not accounts_file:
             account = os.getenv("BAHAMUT_ACCOUNT", "").strip()
             raw_target = os.getenv("BAHAMUT_TARGET_URL", "").strip()
-            if not account or not raw_target:
+            required = (("BAHAMUT_ACCOUNT", account), ("BAHAMUT_TARGET_URL", raw_target))
+            missing = "、".join(name for name, value in required if not value)
+            if missing:
                 raise ConfigurationError(
-                    "請設定 BAHAMUT_ACCOUNTS_FILE，或同時設定 BAHAMUT_ACCOUNT 與 BAHAMUT_TARGET_URL。"
+                    f"請在 .env 填寫 {missing}。多帳號請改填 BAHAMUT_ACCOUNTS_FILE。"
                 )
             target_url = validate_forum_url(raw_target)
             for value in os.getenv("BAHAMUT_GUARD_URLS", "").split(","):
@@ -145,6 +165,7 @@ class AppConfig:
                 )
             ).expanduser().resolve(),
             auto_mobile_login=env_bool("AUTO_MOBILE_LOGIN", True),
+            password=os.getenv("BAHAMUT_PASSWORD", "").strip() or None,
         )
         accounts = (
             load_account_configs(account_config, accounts_file)
@@ -239,6 +260,9 @@ def load_account_configs(base: AccountConfig, path: Path) -> tuple[AccountConfig
         auto_mobile_login = entry.get("auto_mobile_login", base.auto_mobile_login)
         if not isinstance(auto_mobile_login, bool):
             raise ConfigurationError(f"帳號 {account} 的 auto_mobile_login 必須是 true 或 false。")
+        password = entry.get("password")
+        if password is not None and (not isinstance(password, str) or not password.strip()):
+            raise ConfigurationError(f"帳號 {account} 的 password 必須是用引號包住的密碼文字。")
         guards = entry.get("guard_urls", [])
         if not isinstance(guards, list) or not all(isinstance(url, str) for url in guards):
             raise ConfigurationError(f"帳號 {account} 的 guard_urls 必須是網址陣列。")
@@ -254,6 +278,7 @@ def load_account_configs(base: AccountConfig, path: Path) -> tuple[AccountConfig
             password_file=password_file,
             guard_urls=tuple(guard_urls),
             auto_mobile_login=auto_mobile_login,
+            password=password.strip() if password else None,
         ))
         accounts.add(account_key)
         threads.add(target_url)

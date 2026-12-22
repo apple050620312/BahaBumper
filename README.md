@@ -2,53 +2,56 @@
 
 在 Pterodactyl Generic Python Egg 執行的巴哈自推程式。一個帳號對應一篇自己的文章，預設每天台北時間 20:30 依序處理。程式確認當天回覆後，才會清理符合條件的舊回覆。
 
-## 安裝
+## 快速開始
 
-使用 Python 3.11 以上。將 `main.py`、`bahamut_bumper/`、`requirements.txt` 和 `.env.example` 上傳到伺服器根目錄，然後安裝依賴。
+需要 Python 3.11 以上。
 
-```sh
-python -m pip install --user -r requirements.txt
-```
+1. 將 `main.py`、`bahamut_bumper/`、`requirements.txt` 和 `.env.example` 上傳到伺服器根目錄，然後安裝套件。
 
-Pterodactyl 的啟動指令設定為 `python main.py`。如果需要 ZIP，可從 Git 只封裝部署程式。
+   ```sh
+   python -m pip install --user -r requirements.txt
+   ```
 
-```sh
-git archive --format=zip --output=BahamutBumper.zip HEAD main.py bahamut_bumper requirements.txt .env.example
-```
+2. 將 Pterodactyl 的啟動指令設為 `python main.py`，啟動一次。程式會建立 `.env` 設定檔，然後結束。
 
-## 設定帳號
+3. 打開 `.env`，填好最上方三項。
 
-將伺服器根目錄的 `.env.example` 複製成 `.env`，與 `main.py` 放在一起。範例已填入以下帳號清單路徑。
+   ```dotenv
+   BAHAMUT_ACCOUNT=alice123
+   BAHAMUT_PASSWORD=你的密碼
+   BAHAMUT_TARGET_URL=https://forum.gamer.com.tw/C.php?bsn=60&snA=12345
+   ```
+
+4. 重新啟動，在 Console 輸入 `check`。看到「檢查通過」就完成了，之後每天會自動執行。
+
+如果啟動時已過當天的執行時間，程式會立刻補推一次。不想補推時，先在 `.env` 設定 `RUN_MISSED_ON_START=false`。
+
+`.env` 含有密碼，請勿分享或上傳到公開的地方。密碼含有空格、`#` 或引號時，請依 `.env` 內的說明加上引號。
+
+## 多個帳號
+
+在 `.env` 加入這一行，原本的帳號、密碼和網址三項就不會使用。
 
 ```dotenv
 BAHAMUT_ACCOUNTS_FILE=data/accounts.json
 ```
 
-程式啟動時會讀取 `.env`，每行一個 `名稱=值`。若同一項也在啟動環境中設定，以啟動環境為準。在 `data/accounts.json` 填入帳號與文章網址，每組各填一篇。
+接著建立 `data/accounts.json`，每個帳號填一篇文章。
 
 ```json
 [
   {
     "account": "alice123",
+    "password": "alice 的密碼",
     "target_url": "https://forum.gamer.com.tw/C.php?bsn=100&snA=101"
   },
   {
     "account": "bob456",
+    "password": "bob 的密碼",
     "target_url": "https://forum.gamer.com.tw/C.php?bsn=60&snA=12345"
   }
 ]
 ```
-
-每個帳號的密碼各放一個純文字檔。檔名是 `bahamut_password.txt`，檔案內容只有密碼。以上例為準，請在這兩個位置建立檔案。
-
-- `data/accounts/account-alice123/bahamut_password.txt`
-- `data/accounts/account-bob456/bahamut_password.txt`
-
-程式先讀密碼登入，驗證成功後會自動保存該帳號的 `cookies.json`。發文和刪文都使用這個已驗證的登入。
-
-單帳號模式需明確設定 `BAHAMUT_ACCOUNT` 和 `BAHAMUT_TARGET_URL`，密碼放在 `data/bahamut_password.txt`。切換成帳號清單時，可在該組指定 `"password_file": "bahamut_password.txt"` 和 `"cookie_file": "cookies.json"`。相對路徑以設定檔所在資料夾為準。
-
-若板規要求同帳號一天只在其中一篇文章回覆，將需要一併檢查的文章列入該組的 `guard_urls`。單帳號模式使用 `BAHAMUT_GUARD_URLS`，以逗號分隔。
 
 ## Console 指令
 
@@ -75,6 +78,19 @@ BAHAMUT_ACCOUNTS_FILE=data/accounts.json
 
 需要 Discord 通知時，把 Webhook URL 放在 `data/discord_webhook.txt`。若要在失敗通知中標註使用者，可設定 `DISCORD_ATTENTION_USER_ID`。可用 Console 的 `test-notification` 確認。
 
+### 同一天只回覆一篇文章
+
+若板規要求同帳號一天只在其中一篇文章回覆，單帳號可將其他文章網址填入 `BAHAMUT_GUARD_URLS`，以逗號分隔。多帳號則在該組加入 `"guard_urls": ["文章網址"]`。
+
+### 使用密碼檔
+
+不想把密碼寫在設定裡時，可改用只含密碼的純文字檔。若設定裡也填了密碼，以設定為準。
+
+- 單帳號：`data/bahamut_password.txt`
+- 多帳號：`data/accounts/account-帳號/bahamut_password.txt`，資料夾名稱中的帳號使用小寫
+
+多帳號可用 `password_file` 和 `cookie_file` 指定其他位置，相對路徑以 `accounts.json` 所在資料夾為準。
+
 ## 專案結構
 
 | 檔案 | 責任 |
@@ -87,4 +103,10 @@ BAHAMUT_ACCOUNTS_FILE=data/accounts.json
 | `bahamut_bumper/state.py`、`notifications.py` | 狀態檔、執行鎖和 Discord 通知 |
 | `tests/` | 離線測試 |
 
-執行離線測試使用 `python -B -m unittest`。密碼、Cookie、Webhook 與最近執行結果集中在 `data/`，由 Git 忽略。
+執行離線測試使用 `python -B -m unittest`。`.env` 和存放執行資料的 `data/` 都由 Git 忽略。
+
+需要部署用的 ZIP 時，可從 Git 封裝。
+
+```sh
+git archive --format=zip --output=BahamutBumper.zip HEAD main.py bahamut_bumper requirements.txt .env.example
+```

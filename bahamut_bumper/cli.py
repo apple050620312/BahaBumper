@@ -16,7 +16,7 @@ from datetime import datetime
 from typing import Any
 
 from .auth import mobile_login
-from .config import AppConfig, load_dotenv, select_account
+from .config import AppConfig, create_dotenv, load_dotenv, select_account
 from .errors import AuthenticationError, ConfigurationError, SafetyError
 from .notifications import notify_failure, notify_login_test, test_notification
 from .scheduler import next_scheduled_at, run_check, run_daemon, run_once
@@ -29,6 +29,15 @@ LOG = logging.getLogger("bahamut-bumper")
 
 def _print_json(result: dict[str, Any]) -> None:
     print(json.dumps(result, ensure_ascii=False, indent=2), flush=True)
+
+
+def _report_check(config: AppConfig) -> dict[str, Any]:
+    result = run_check(config)
+    _print_json(result)
+    for row in result.get("results", [result]):
+        if row["ok"]:
+            LOG.info("帳號 %s 檢查通過，可以開始自推。", row["account"])
+    return result
 
 
 def _console_reader(commands: queue.Queue[str]) -> None:
@@ -71,7 +80,7 @@ def execute_console_command(line: str, config: AppConfig) -> bool:
         if command == "help":
             print(console_help(), flush=True)
         elif command == "check":
-            _print_json(run_check(config))
+            _report_check(config)
         elif command == "once":
             if config.accounts_file is None:
                 failure_account = config.accounts[0]
@@ -147,6 +156,9 @@ def _serve(config: AppConfig) -> None:
         name="pterodactyl-console",
         daemon=True,
     ).start()
+    for profile in config.accounts:
+        if profile.auto_mobile_login and not profile.password and not profile.password_file.is_file():
+            LOG.warning("帳號 %s 尚未設定密碼，輸入 check 可查看設定方式。", profile.account)
     LOG.info("Console 互動指令已啟用；輸入 help 查看說明。")
     run_daemon(config, wait=wait, stopped=stop.is_set)
 
@@ -172,6 +184,13 @@ def main() -> int:
     args = build_parser().parse_args()
     failure_account = None
     try:
+        if create_dotenv():
+            print(
+                "已建立設定檔 .env。請填寫 BAHAMUT_ACCOUNT、BAHAMUT_PASSWORD 和 "
+                "BAHAMUT_TARGET_URL，存檔後重新啟動。",
+                flush=True,
+            )
+            return 2
         load_dotenv()
         logging.basicConfig(
             level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -184,8 +203,7 @@ def main() -> int:
             return 0
         with process_lock(config.data_dir / "daemon.lock"):
             if args.check:
-                result = run_check(config)
-                _print_json(result)
+                result = _report_check(config)
                 return 0 if result["ok"] else 2
             elif args.test_notification:
                 test_notification(config.accounts[0])

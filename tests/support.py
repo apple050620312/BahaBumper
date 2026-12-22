@@ -88,12 +88,12 @@ class BumperTestCase(unittest.TestCase):
             auto_mobile_login=True,
         )
 
-    def config_from_accounts_file(self, root, accounts):
+    def config_from_accounts_file(self, root, accounts, **settings):
         path = root / "accounts.json"
         path.write_text(json.dumps(accounts), encoding="utf-8")
         with patch.dict(
             os.environ,
-            {"DATA_DIR": str(root), "BAHAMUT_ACCOUNTS_FILE": str(path)},
+            {"DATA_DIR": str(root), "BAHAMUT_ACCOUNTS_FILE": str(path), **settings},
             clear=True,
         ):
             return AppConfig.from_env()

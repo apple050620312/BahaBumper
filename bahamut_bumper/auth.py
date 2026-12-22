@@ -158,6 +158,21 @@ def read_secret_file(path: Path, label: str) -> str:
     return value
 
 
+def read_password(config: AccountConfig) -> str:
+    """Prefer the password in the settings, then the account's password file."""
+    if config.password:
+        return config.password
+    try:
+        return read_secret_file(config.password_file, "巴哈密碼")
+    except ConfigurationError as exc:
+        if config.password_file.is_file():
+            raise
+        raise ConfigurationError(
+            f"帳號 {config.account} 尚未設定密碼。單帳號請在 .env 填寫 BAHAMUT_PASSWORD，"
+            f"多帳號請在帳號清單填寫 password，或將密碼存成 {config.password_file}。"
+        ) from exc
+
+
 def record_mobile_login_attempt(config: AccountConfig) -> None:
     """Limit manual login tests to one request per five minutes."""
     path = config.data_dir / "mobile_login_attempt.json"
@@ -198,7 +213,7 @@ def _password_login(
     config: AccountConfig, *, enforce_rate_limit: bool = False
 ) -> tuple[Any, ThreadSnapshot, dict[str, Any]]:
     """Perform password-only mobile login, then prove forum ownership."""
-    password = read_secret_file(config.password_file, "巴哈密碼")
+    password = read_password(config)
     if enforce_rate_limit:
         record_mobile_login_attempt(config)
     requests, _ = import_http_dependencies()

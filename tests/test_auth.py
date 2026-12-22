@@ -16,6 +16,7 @@ from bahamut_bumper.auth import build_session
 from bahamut_bumper.auth import load_cookie_records
 from bahamut_bumper.auth import mobile_login
 from bahamut_bumper.auth import persist_session_cookies
+from bahamut_bumper.auth import read_password
 from bahamut_bumper.forum import parse_thread_snapshot
 from bahamut_bumper.workflow import bump_account
 from bahamut_bumper.workflow import check_account
@@ -36,6 +37,13 @@ class AuthTests(BumperTestCase):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ConfigurationError):
                 mobile_login(self.config(Path(directory)))
+
+    def test_direct_password_takes_priority_and_file_still_works(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.config(Path(directory))
+            config.password_file.write_text("from-file", encoding="utf-8")
+            self.assertEqual(read_password(config), "from-file")
+            self.assertEqual(read_password(replace(config, password="direct")), "direct")
 
     def test_mobile_http_failures_preserve_status_without_exposing_response_secrets(self):
         for status, retryable, mitigation in (
